@@ -9,10 +9,13 @@
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 38%,#4a0716,#14020a 55%,#020003)}
 canvas{display:block;touch-action:none}
 p{position:fixed;left:0;right:0;bottom:4%;margin:0;text-align:center;color:#ffd5db;font:italic 22px Georgia,serif;text-shadow:0 0 14px #ff1f45;pointer-events:none}
+#start{position:fixed;inset:0;z-index:2;border:0;background:rgba(10,0,4,.75);color:#ffd5db;font:italic 26px Georgia,serif}
 </style>
 </head>
 <body>
 <p id="line"></p>
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
+<button id="start">Tap to open your gift 🌹</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 if(!window.THREE)document.getElementById('line').textContent='Connect to the internet and reload to see the roses.';
@@ -169,9 +172,14 @@ addEventListener('pointermove',e=>{if(down!==null){drag+=(e.clientX-down)*.01;do
 const dewMat=new T.MeshPhongMaterial({color:0xffdde2,transparent:true,opacity:.6,shininess:220,specular:0xffffff});
 const dew=Array.from({length:26},(_,i)=>{const d=new T.Mesh(new T.SphereGeometry(.018+Math.random()*.022,12,10),dewMat);roses[0].spin.add(d);
   return {d,p:roses[0].petals[12+i%16],at:Math.floor((.5+Math.random()*.45)*18)*19+4+Math.floor(Math.random()*11)};});
+let t0=null;
+document.getElementById('start').onclick=e=>{const b=e.currentTarget;t0=performance.now();b.remove();
+  document.getElementById('song').play().catch(()=>alert('song.mp3 was not found. Put it in the same folder as index.html.'));};
 const words='Every petal of me loves you';
 renderer.setAnimationLoop(ms=>{
-  const all=ms/1000, t=all%LOOP, fade=1-ease(t,LOOP-2,LOOP);
+  const song=document.getElementById('song'), dur=song.duration, synced=t0!==null&&!song.paused&&dur>0;
+  const all=synced?song.currentTime:t0===null?0:Math.max(0,ms-t0)/1000;
+  const t=synced?Math.min(all,30):all%LOOP, fade=synced?1-ease(all,dur-2,dur):1-ease(t,LOOP-2,LOOP);
   el.style.opacity=fade;
   roots.forEach((r,i)=>r.grow(ease(t,i*.3,3+i*.3)));
   roses.forEach((r,k)=>{
@@ -192,7 +200,7 @@ renderer.setAnimationLoop(ms=>{
     d.m.position.set(d.x+Math.sin(all+d.p)*.4,4.5-((t-14)*.55+d.p)%9,1);
     d.m.rotation.set(all+d.p,all*.7,d.p);
   });
-  animateSparks(t,all);
+  animateSparks(synced&&all>30?23.5+6.5*Math.cos((all-30)*.4):t,all);
   const rise=ease(t,1,13), far=Math.max(12,6.2/cam.aspect);
   cam.position.set(Math.sin(all*.25)*.7,mix(-3,0,rise),far*mix(.6,1,rise));
   cam.lookAt(0,mix(-3,0,rise),0);
