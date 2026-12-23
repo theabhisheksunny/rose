@@ -29,7 +29,7 @@ renderer.setPixelRatio(Math.min(2,devicePixelRatio));
 document.body.appendChild(renderer.domElement);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene(), cam=new T.PerspectiveCamera(38,1,.1,100);
-function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.position.z=Math.max(12,6.2/cam.aspect);cam.updateProjectionMatrix();}
+function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.position.z=Math.max(14,6.2/cam.aspect);cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 scene.add(new T.HemisphereLight(0xfff0ee,0x180406,.62));
 const key=new T.DirectionalLight(0xfff0e8,.8);key.position.set(-4,6,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0005;key.shadow.normalBias=.03;
@@ -112,18 +112,18 @@ function rose(x,y,z,s,start,mats,n,N){
 }
 const extra=(a,b)=>[MAIN,skins([a,b])];
 const roses=[
-  rose(0,.9,0,1,8,[MAIN],28,18),
-  rose(-1.45,-.95,.3,.46,10,extra('You are my','forever 💞'),18,12),
-  rose(1.45,-.85,.3,.48,11,extra('My heart is','yours ❤️'),18,12),
-  rose(-.85,-2.35,1,.4,12,extra('Always only','you 💕'),18,12),
-  rose(.9,-2.4,1,.42,13,extra('You make me','bloom 🌹'),18,12)
+  rose(0,.9,0,1.15,8,[MAIN],28,18),
+  rose(-1.5,-1.05,.3,.56,10,extra('You are my','forever 💞'),18,12),
+  rose(1.5,-.95,.3,.58,11,extra('My heart is','yours ❤️'),18,12),
+  rose(-.9,-2.45,1,.49,12,extra('Always only','you 💕'),18,12),
+  rose(.95,-2.5,1,.51,13,extra('You make me','bloom 🌹'),18,12)
 ];
 
 /* drifting petals and glowing dust */
-const drift=Array.from({length:14},(_,i)=>{
+const drift=Array.from({length:34},(_,i)=>{
   const geo=new T.PlaneGeometry(1,1,8,8);shapePetal(geo,.7,.6,0,8);geo.center();
   const m=new T.Mesh(geo,new T.MeshPhongMaterial({color:0xb5061f,side:T.DoubleSide}));
-  m.scale.setScalar(.14);scene.add(m);return {m,x:Math.random()*7-3.5,p:i*.7};
+  m.scale.setScalar(.14);scene.add(m);return {m,x:Math.random()*12-6,p:i*.7};
 });
 /* sparks: stardust, then a beating heart, then your words */
 const COUNT=2600;
@@ -131,7 +131,7 @@ const wc=document.createElement('canvas');wc.width=400;wc.height=180;
 const wg=wc.getContext('2d');wg.textAlign='center';wg.fillStyle='#fff';
 wg.font='bold 66px Georgia,serif';wg.fillText('I LOVE YOU',200,72,390);wg.fillText('BABE',200,154);
 const px=wg.getImageData(0,0,400,180).data, spots=[];
-for(let y=0;y<180;y+=3)for(let x=0;x<400;x+=3)if(px[(y*400+x)*4+3]>128)spots.push([(x-200)*.01,3.6-(y-90)*.01,.6]);
+for(let y=0;y<180;y+=3)for(let x=0;x<400;x+=3)if(px[(y*400+x)*4+3]>128)spots.push([(x-200)*.01,3.2-(y-90)*.01,.6]);
 const sparks=Array.from({length:COUNT},(_,i)=>{
   const a=Math.random()*Math.PI*2, k=.94+Math.random()*.12;
   return {free:[(Math.random()-.5)*11,(Math.random()-.5)*12,(Math.random()-.5)*5-1],
@@ -143,9 +143,12 @@ const dg=dot.getContext('2d'), rg=dg.createRadialGradient(32,32,0,32,32,32);
 rg.addColorStop(0,'#fff');rg.addColorStop(.25,'#ff5a70');rg.addColorStop(1,'rgba(255,0,40,0)');
 dg.fillStyle=rg;dg.fillRect(0,0,64,64);
 const glowTex=new T.CanvasTexture(dot);
+const hc=document.createElement('canvas');hc.width=hc.height=64;const hg=hc.getContext('2d');
+hg.fillStyle='#ff3654';hg.beginPath();hg.moveTo(32,56);hg.bezierCurveTo(-8,30,8,0,32,18);hg.bezierCurveTo(56,0,72,30,32,56);hg.fill();
+const heartTex=new T.CanvasTexture(hc);
 const dust=new T.BufferGeometry();
 dust.setAttribute('position',new T.BufferAttribute(new Float32Array(COUNT*3),3));
-const stars=new T.Points(dust,new T.PointsMaterial({map:glowTex,size:.11,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+const stars=new T.Points(dust,new T.PointsMaterial({map:heartTex,size:.13,transparent:true,depthWrite:false}));
 stars.frustumCulled=false;scene.add(stars);
 const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xaa0022,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
 halo.position.set(0,.9,-2);scene.add(halo);
@@ -160,9 +163,12 @@ function animateSparks(t,all){
     p.setXYZ(i,...xyz);
   });
   p.needsUpdate=true;
+  stars.material.opacity=ease(t,14,16);
   halo.scale.setScalar(ease(t,8,14)*6*beat);
 }
 
+const showers=Array.from({length:50},(_,i)=>{const m=new T.Sprite(new T.SpriteMaterial({map:heartTex,transparent:true,depthWrite:false}));
+  m.scale.setScalar(.09+Math.random()*.13);scene.add(m);return {m,x:Math.random()*12-6,z:Math.random()*3-1.5,p:Math.random()*10,v:.4+Math.random()*.5};});
 let drag=0,down=null;
 const el=renderer.domElement;
 el.onpointerdown=e=>down=e.clientX;
@@ -194,14 +200,15 @@ renderer.setAnimationLoop(ms=>{
       if(o!==p.last){shapePetal(p.geo,p.f,o,p.th,r.N);p.last=o;}
     });
   });
+  showers.forEach(q=>q.m.position.set(q.x+Math.sin(all+q.p)*.3,5-(all*q.v+q.p)%10,q.z));
   dew.forEach(q=>{q.d.position.fromBufferAttribute(q.p.geo.attributes.position,q.at);q.d.position.y+=.015;q.d.visible=t>15;});
   drift.forEach(d=>{
-    d.m.visible=t>14;
-    d.m.position.set(d.x+Math.sin(all+d.p)*.4,4.5-((t-14)*.55+d.p)%9,1);
+    
+    d.m.position.set(d.x+Math.sin(all+d.p)*.4,5-(all*.55+d.p)%10,1);
     d.m.rotation.set(all+d.p,all*.7,d.p);
   });
   animateSparks(synced&&all>30?23.5+6.5*Math.cos((all-30)*.4):t,all);
-  const rise=ease(t,1,13), far=Math.max(12,6.2/cam.aspect);
+  const rise=ease(t,1,13), far=Math.max(14,6.2/cam.aspect);
   cam.position.set(Math.sin(all*.25)*.7,mix(-3,0,rise),far*mix(.6,1,rise));
   cam.lookAt(0,mix(-3,0,rise),0);
   document.getElementById('line').textContent=words.slice(0,Math.floor(ease(t,15,20)*words.length));
